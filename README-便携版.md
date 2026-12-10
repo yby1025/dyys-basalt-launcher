@@ -49,3 +49,7 @@ DYYS-Basalt-Portable\
 模型页「扫描」旁边有「获取模型」：点开后列出 `docs\models\models.json` 里引擎支持的全部模型（Qwen3.8-Flash-Next、DeepSeek-V4.1-Flash、Qwen3.8-27B、Qwen4-35B-A3B、Hy4-flash、Inkling-2-Mini、Gemma 4、ERNIE 5.5、GLM-5.3-Flash 等），每个模型下列出它 Hugging Face 仓库里的所有 `.basalt` 量化包和体积。
 
 点某个包的「下载」→ 选保存目录 → 后台下载，进度条显示百分比、已下/总大小和速度。下到一半想停就点那一行红色的「取消」（约 0.1 秒断开，不用等超时），已下的 `.part` 会留着，同一个文件再点下载从断点续传，下完自动改名成正式文件，然后点「扫描」就能建档。保存目录记在 `config.json` 的 `dl_dir`，下次默认用它。下载站点默认走 huggingface.co，不通会自动换 hf-mirror.com，也可以在 `config.json` 里加 `"hf_endpoint": "https://hf-mirror.com"` 固定。
+
+## 常见问题
+
+双击 `启动 Basalt.vbs` 弹「Windows Script Host 脚本错误 / 行 6 / 字符 46 / 无效字符 / 800A0408」：这是 v0.7.2 首批附件里的 `.vbs` 存成了 UTF-8 无 BOM，中文被系统按 GBK 读成乱码导致解析失败。2026-12-10 起附件已重新上传为 UTF-16 LE 编码，重新下载即可；已下载旧包的，直接双击 `launcher\启动.bat` 也能正常启动。
