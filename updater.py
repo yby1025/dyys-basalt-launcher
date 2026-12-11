@@ -369,7 +369,7 @@ def _repoint_shortcut(old_pkg, new_pkg):
         if not ps:
             return done
         old_leaf = os.path.basename(old_pkg).replace("'", "''")
-        new_pyw = os.path.join(new_pkg, ".venv", "Scripts", "pythonw.exe")
+        new_pyw = _pyw(new_pkg)          # runtime\python 优先，便携包没有 .venv（写死 .venv 更新后快捷方式必坏）
         new_wd = os.path.join(new_pkg, "launcher")
         new_ico = os.path.join(new_wd, "icon.ico")
         for lnk in cands:
