@@ -10,7 +10,7 @@
 
 ## 下载
 
-到 [Releases](../../releases) 拿 `DYYS-Basalt-Portable-v0.7.2.zip`，解压到任意目录
+到 [Releases](../../releases) 拿 `DYYS-Basalt-Portable-v0.7.3.zip`，解压到任意目录
 （**别放 C 盘**，包内会写 `data\`、`runtime\`、`models\`），双击 `启动 Basalt.vbs` 或桌面快捷方式就能开。
 
 第一次打开会自己建模型目录、铺好 WebView2 数据目录，不往 `%APPDATA%` 里塞东西。
