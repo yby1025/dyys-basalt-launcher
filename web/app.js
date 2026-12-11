@@ -82,6 +82,36 @@ function gpuShareOf(id) {
   return store.get('basalt.gpushare.' + id, '');
 }
 
+/* ---------------- 输入校验 ---------------- */
+function setFieldValidity(input, err) {
+  input.classList.toggle('bad', !!err);
+  let m = input.parentElement.querySelector('.valid-msg');
+  if (!m) {
+    m = document.createElement('span');
+    m.className = 'valid-msg';
+    input.parentElement.appendChild(m);
+  }
+  m.textContent = err || '';
+  m.style.display = err ? '' : 'none';
+}
+function shareError(gpus, text) {
+  if (gpus.length <= 1) return '';         // 单卡不写 gpu-share，字段不生效，不做要求
+  const s = (text || '').trim();
+  if (!s) return '';                       // 留空 = 按模式自动
+  const parts = s.split(',').map(x => x.trim());
+  if (parts.some(x => !/^\d+(\.\d+)?$/.test(x) || parseFloat(x) <= 0))
+    return '须为英文逗号分隔的正数，例如 3,1';
+  if (parts.length !== gpus.length)
+    return '每卡一个份额：当前选 ' + gpus.length + ' 张卡，应填 ' + gpus.length + ' 个数';
+  return '';
+}
+function validateShare() {
+  const input = $('#gpuShare');
+  const err = shareError(gpusOf(selected), input.value);
+  setFieldValidity(input, err);
+  return err;
+}
+
 /* ---------------- bootstrap ---------------- */
 async function boot() {
   bindUI();
@@ -313,7 +343,8 @@ function renderGpus() {
   mode.onchange = () => { store.set('basalt.gpumode.' + selected, mode.value); renderPresets(); };
   const share = $('#gpuShare');
   share.value = gpuShareOf(selected);
-  share.oninput = () => { store.set('basalt.gpushare.' + selected, share.value); renderPresets(); };
+  share.oninput = () => { store.set('basalt.gpushare.' + selected, share.value); validateShare(); renderPresets(); };
+  validateShare();
 }
 
 function renderGpuMeters(gpus) {
@@ -367,7 +398,7 @@ function renderParams() {
         const val = (k.kind === 'int') ? parseInt(input.value, 10)
                   : (k.kind === 'float') ? parseFloat(input.value)
                   : input.value;
-        setKnob(p.id, k.key, isNaN(val) ? null : val); renderPresets();
+        setKnob(p.id, k.key, (k.kind === 'int' || k.kind === 'float') && isNaN(val) ? null : val); renderPresets();
       };
       const lm = /^(.*?)\s*\((--[\w-]+)\)\s*$/.exec(k.label || "");
       const title = document.createElement('span');
@@ -502,6 +533,10 @@ function renderPresets() {
         <button class="mini" data-apply="${esc(pr.id)}"${on ? ' disabled' : ''}>${on ? '已应用' : '应用'}</button>
         <button class="mini" data-del="${esc(pr.id)}">删除</button>
       </div>`;
+    el.onclick = (ev) => {
+      if (ev.target.closest('button')) return;   // 启动/应用/删除按钮各自的动作优先
+      applyPreset(pr);                           // 点卡片=应用该预设：高亮与"当前"徽标随之生效
+    };
     wrap.appendChild(el);
   });
 
@@ -549,6 +584,8 @@ async function savePreset() {
   if (!p) return;
   const name = ($('#presetName').value || '').trim();
   if (!name) { alert('先给预设起个名字'); return; }
+  const shareErr = validateShare();
+  if (shareErr) { alert('显存份额：' + shareErr); return; }
   const knobs = {};
   (p.knobs || []).forEach(k => {
     const saved = knobsOf(p.id);
@@ -573,6 +610,8 @@ async function savePreset() {
 async function startModel() {
   const p = currentProfile();
   if (!p) return;
+  const shareErr = validateShare();
+  if (shareErr) { alert('显存份额：' + shareErr); return; }
   const knobs = {};
   (p.knobs || []).forEach(k => {
     const saved = knobsOf(p.id);
