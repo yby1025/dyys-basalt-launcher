@@ -96,6 +96,7 @@ python launcher.py --browser  # 浏览器模式，面板在 http://127.0.0.1:910
 
 早期版本会往回收站里丢大量 WebView2 缓存文件，越积越多；新版本已修复 —— 缓存改由启动器直接删除（不进回收站），
 界面设置也存到固定目录，退出时还会把本包 `data\webview`、`data\temp` 下的回收站残留一并清掉，其它条目一概不碰。
+
 ## 说明
 
 - 启动器代码（`launcher.py`、`splash.py`、`updater.py`、`web/` 里为它写的资源与文档）：
