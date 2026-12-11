@@ -92,6 +92,10 @@ python launcher.py --browser  # 浏览器模式，面板在 http://127.0.0.1:910
 - 没有签名 feed 一键更新（Basalt 无此机制，更新 = 换包）。
 - 接管/防双开按 `/health` 的 `service=="basalt"` + `model==档案id` 验明正身，不会误认 Strata 的服务。
 
+## 关于回收站里的缓存文件
+
+早期版本会往回收站里丢大量 WebView2 缓存文件，越积越多；新版本已修复 —— 缓存改由启动器直接删除（不进回收站），
+界面设置也存到固定目录，退出时还会把本包 `data\webview`、`data\temp` 下的回收站残留一并清掉，其它条目一概不碰。
 ## 说明
 
 - 启动器代码（`launcher.py`、`splash.py`、`updater.py`、`web/` 里为它写的资源与文档）：
