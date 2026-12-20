@@ -209,7 +209,7 @@
         if (m.max_context) tags.push('<span class="am-tag">' + ctx(m.max_context) + ' 上下文</span>');
         if (m.max_gpus) tags.push('<span class="am-tag">' + m.max_gpus + ' 卡</span>');
         (m.input || []).forEach(x => {
-          if (x !== 'text') tags.push('<span class="am-tag">' + esc(x === 'image' ? '视觉' : x) + '</span>');
+          if (x !== 'text') tags.push('<span class="am-tag">' + esc(x === 'image' ? '视觉' : x === 'video' ? '视频' : x) + '</span>');
         });
         if (m.experts_in_ram) tags.push('<span class="am-tag">专家进内存</span>');
 

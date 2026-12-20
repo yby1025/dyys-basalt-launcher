@@ -2,7 +2,7 @@
 data/
 profiles/
 runtime/
-models/
+/models/
 config.json
 presets.json
 *.lnk

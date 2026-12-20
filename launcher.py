@@ -194,6 +194,9 @@ FAMILIES = {
                   "spec": 0, "vision": True},
     "glm":       {"match": ("glm",), "kv": ["fp16", "int8", "fp8"], "kv_default": "fp16",
                   "spec": 0, "vision": False},
+    "museglimmer": {"match": ("muse-glimmer", "muse glimmer", "glimmer"),
+                  "kv": ["fp16", "int8", "fp8", "nvfp4"], "kv_default": "nvfp4",
+                  "spec": 16, "vision": True, "drafter": True, "gpu_mode": "split"},
 }
 GENERIC_FAMILY = {"kv": ["fp16", "int8", "fp8"], "kv_default": "fp16", "spec": 0, "vision": True}
 
@@ -693,7 +696,9 @@ def scan_snapshot(job):
 # ---------------------------------------------------------------- 获取模型（目录 + 下载）
 CATALOG_JOBS = {}
 DL_JOBS = {}
-MODELS_JSON = os.path.join(PKG, "docs", "models", "models.json")
+_MODELS_JSON_PKG = os.path.join(PKG, "docs", "models", "models.json")
+_MODELS_JSON_BUNDLED = os.path.join(BASE, "docs", "models", "models.json")
+MODELS_JSON = _MODELS_JSON_BUNDLED if os.path.isfile(_MODELS_JSON_BUNDLED) else _MODELS_JSON_PKG
 HF_HOSTS = ["https://huggingface.co", "https://hf-mirror.com"]
 UA = "DYYS-Basalt-Launcher"
 REPO_RE = re.compile(r"^[\w.\-]+/[\w.\-]+$")
@@ -1017,7 +1022,7 @@ def make_profile(req):
         "model": pkg_rel(path),
         "port": port,
         "gpu_default": gpus,
-        "gpu_mode_default": "peer" if len(gpus) > 1 else "",
+        "gpu_mode_default": (fam.get("gpu_mode", "peer") if len(gpus) > 1 else ""),
         "knobs": knobs_for(fid, fam, ctx, kv),
     }
     os.makedirs(PROFILES, exist_ok=True)
