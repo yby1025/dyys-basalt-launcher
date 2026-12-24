@@ -2,26 +2,25 @@
 
 自包含的 Basalt 推理引擎 + 启动器，解压即用，不装 Python、不依赖系统环境。
 
-- 引擎：Basalt v0.7.2（Windows x64，含 CUDA 13 运行库 DLL，无需另装 CUDA）
+- 引擎：Basalt v0.11.0（Windows x64，含 CUDA 13 运行库 DLL，无需另装 CUDA）
 - 解释器：包内 `runtime\python`（Python 3.12.9，已装好 numpy / pywebview / pillow 等依赖）
 - 启动器：`launcher\`（东岳游隼风格面板，端口 9101）
 - 模型：**不随包**（单个 .basalt 动辄几十 GB），放 `models\` 或另指定目录
 
 ## 怎么启动
 
-双击 `启动 Basalt.vbs`（无命令窗口）。也可以用桌面快捷方式，或 `launcher\启动.bat`（排错时看控制台）。
+双击 `launcher\启动.vbs`（无命令窗口）。也可以用桌面快捷方式，或 `launcher\启动.bat`（排错时看控制台）。
 
 ## 目录
 
 ```
 DYYS-Basalt-Portable\
-  bin\           basalt.exe + 6 个 CUDA DLL（cublas / cudart / nvrtc）
+  bin\           basalt.exe + CUDA 13 运行库 DLL（cublas / cublasLt / cudart / nvrtc）
   serve\         服务层（OpenAI 兼容 /v1、监控面板、日志）
   tools\ data\ docs\
   runtime\python\  内置 Python 3.12.9 + 依赖
-  launcher\      启动器本体（面板、档案、预设、日志）
-  models\        放 .basalt 模型的地方
-  启动 Basalt.vbs
+  launcher\      启动器本体（面板、档案、预设、日志），启动入口 启动.vbs / 启动.bat
+  models\        首次启动自动建，放 .basalt 的地方
 ```
 
 ## 模型

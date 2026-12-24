@@ -10,16 +10,16 @@
 
 ## 下载
 
-到 [Releases](../../releases) 拿 `DYYS-Basalt-Portable-v0.7.3.zip`，解压到任意目录
-（**别放 C 盘**，包内会写 `data\`、`runtime\`、`models\`），双击 `启动 Basalt.vbs` 或桌面快捷方式就能开。
+到 [Releases](../../releases) 拿 `DYYS-Basalt-Portable-v0.11.0.zip`（对应上游引擎 **Basalt v0.11.0**），解压到任意目录
+（**别放 C 盘**，包内会写 `launcher\data\`、`runtime\`、`models\`），双击 `launcher\启动.vbs` 或桌面快捷方式就能开。
 
 第一次打开会自己建模型目录、铺好 WebView2 数据目录，不往 `%APPDATA%` 里塞东西。
 包里附了一份 [`README-便携版.md`](README-便携版.md)（目录结构、换机器、引擎更新），内容与本仓库同文件一致。
 
 ## 首次使用
 
-1. 双击 `启动 Basalt.vbs`（或带图标的快捷方式）。**没有向导**，窗口直接进「模型」页；
-   `启动.bat` 是排错用的，会带一个控制台窗口，报错能直接看到。
+1. 双击 `launcher\启动.vbs`（或带图标的快捷方式）。**没有向导**，窗口直接进「模型」页；
+   `launcher\启动.bat` 是排错用的，会带一个控制台窗口，报错能直接看到。
 2. 模型页顶上「添加模型」：点「选择目录…」挑放 `.basalt` 的目录 → 点「扫描」→ 点一个候选 → 「添加这个模型」。
    档案写进 `profiles\<名字>.json`，刷新后出现在模型卡列表里。
 3. 到「显卡」页点选要用的卡（第一张是主卡），多卡可以选 `peer / split / tensor / pool` 模式和份额。
