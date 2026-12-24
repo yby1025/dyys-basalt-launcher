@@ -174,14 +174,16 @@ def gpu_list():
 # kv 合法值按官方 docs/configuration/index.md；引擎会拒绝不属于该家族的值。
 FAMILIES = {
     "qwen4":     {"match": ("qwen4",), "kv": ["int8", "fp16", "nvfp4", "q4_0", "k8v4", "k8v5"],
-                  "kv_default": "int8", "spec": 8, "vision": True, "drafter": True, "ple": True},
+                  "kv_default": "int8", "spec": 8, "vision": True, "drafter": True, "ple": True,
+                  "kv_resident": True},
     "fn":        {"match": ("flash-next", "flashnext", "-fn-", "fn-nvfp4", "qwen3.8-fn"),
                   "kv": ["fp16", "int8", "nvfp4", "q4_0", "k8v4", "k8v5"],
-                  "kv_default": "fp16", "spec": 8, "vision": True, "resident": True, "prefill": True},
+                  "kv_default": "fp16", "spec": 8, "vision": True, "resident": True, "prefill": True,
+                  "kv_resident": True},
     "deepseek":  {"match": ("deepseek",), "kv": ["fp8", "fp16"], "kv_default": "fp8",
                   "spec": 6, "vision": True, "ple": True},
     "qwen38-27b": {"match": ("qwen3.8-27b", "qwen38-27b"), "kv": ["fp16", "int8", "nvfp4", "k8v5"],
-                  "kv_default": "fp16", "spec": 16, "vision": True},
+                  "kv_default": "fp16", "spec": 16, "vision": True, "kv_resident": True},
     "qwen36":    {"match": ("qwen3.6", "qwen36"), "kv": ["fp16", "int8", "nvfp4", "k8v5"],
                   "kv_default": "fp16", "spec": 8, "vision": True},
     "hy4":       {"match": ("hy4",), "kv": ["fp16", "fp8"], "kv_default": "fp16",
@@ -197,6 +199,8 @@ FAMILIES = {
     "museglimmer": {"match": ("muse-glimmer", "muse glimmer", "glimmer"),
                   "kv": ["fp16", "int8", "fp8", "nvfp4"], "kv_default": "nvfp4",
                   "spec": 16, "vision": True, "drafter": True, "gpu_mode": "split"},
+    "mistral":   {"match": ("mistral",), "kv": ["fp8", "int8"], "kv_default": "fp8",
+                  "spec": 4, "vision": True, "vision_choices": ["off", "dynamic"]},
 }
 GENERIC_FAMILY = {"kv": ["fp16", "int8", "fp8"], "kv_default": "fp16", "spec": 0, "vision": True}
 
@@ -231,6 +235,9 @@ def knobs_for(fid, fam, ctx, kv):
         {"group": "显存与内存", "key": "expert_cache", "label": "专家缓存槽位",
          "flag": "expert-cache", "target": "engine", "kind": "text", "value": "auto",
          "hint": "auto = 权重、会话与保留之后能放多少放多少；填数字则严格照办"},
+        {"group": "显存与内存", "key": "peer_reserve_mib", "label": "Peer 卡显存保留 (MiB)",
+         "flag": "peer-reserve-mib", "target": "engine", "kind": "int", "value": 600,
+         "hint": "仅 peer 多卡时生效；peer 分到专家与 prompt 缓冲后保留的显存，低于 128 无效"},
         {"group": "解码", "key": "spec", "label": "投机验证窗口 (--spec)",
          "flag": "spec", "target": "engine", "kind": "int", "value": fam.get("spec", 0),
          "hint": "草稿模型一次验证的最多 token 数；0 或 1 = 关闭投机解码"},
@@ -239,9 +246,21 @@ def knobs_for(fid, fam, ctx, kv):
          "hint": "同时运行的请求上限 1..64，其余排队；KV 池按会话增长分配"},
         {"group": "并发与视觉", "key": "vision", "label": "图像输入 (--vision)",
          "flag": "vision", "target": "model", "kind": "choice",
-         "choices": ["off", "dynamic", "cpu"], "value": "dynamic" if fam.get("vision") else "off",
+         "choices": fam.get("vision_choices", ["off", "dynamic", "cpu"]),
+         "value": "dynamic" if fam.get("vision") else "off",
          "hint": "dynamic = 读图时临时借用主卡专家缓存，不常驻显存；cpu 慢但不占显存"},
     ]
+    if fam.get("kv_resident"):
+        ks.insert(2, {"group": "上下文与缓存", "key": "kv_resident", "label": "KV 驻留单元格 (--kv-resident)",
+                      "flag": "kv-resident", "target": "engine", "kind": "int", "value": 0,
+                      "hint": "0 = 关；N 个 KV 单元格留显存、其余走锁页 RAM，突破单卡显存上限（Qwen4/Flash-Next 最低 20480）"})
+    if fid != "glm":
+        ks.append({"group": "解码", "key": "suffix_draft", "label": "Prompt 查找填充 (--suffix-draft)",
+                   "flag": "suffix-draft", "target": "engine", "kind": "int", "value": 3,
+                   "hint": "0 = 仅草稿模型；填入窗口前从更早重复的至少 N 个 token 填充"})
+    ks.append({"group": "服务", "key": "idle_unload", "label": "空闲卸载 (秒) (--idle-unload)",
+               "flag": "idle-unload", "target": "engine", "kind": "int", "value": 0,
+               "hint": "0 = 关；空闲这么久自动卸载模型释放显存"})
     if fam.get("drafter"):
         ks.append({"group": "解码", "key": "drafter", "label": "草稿模型 (--drafter)",
                    "flag": "drafter", "target": "engine", "kind": "choice",
@@ -319,6 +338,8 @@ def build_config(profile, gpus, knobs, gpu_mode, gpu_share, port):
     engine, server = {}, {"host": "127.0.0.1", "port": int(port)}
     for knob in profile.get("knobs", []):
         key = knob["key"]
+        if knob.get("flag") == "peer-reserve-mib" and len(gpus) <= 1:
+            continue  # 单卡没有 peer，不写，避免引擎拒收无意义的保留值
         value = knobs.get(key, knob.get("value"))
         if value is None or value == "":
             continue
@@ -1804,6 +1825,7 @@ def desktop():
     global SRV
     aware = _set_dpi_aware()
     import webview
+    _patch_webview_cache_flags()
     log("dpi awareness: %s" % aware)
 
     # 更新后自动重启时，旧进程还没退干净：给端口几秒时间释放，别误判成"已经有一个在跑"
@@ -1914,6 +1936,36 @@ _LOOSE_CACHE_DIRS = ("Code Cache", "GPUCache", "ShaderCache", "GrShaderCache",
                      "GraphiteDawnCache", "DawnCache", "DawnGraphiteCache",
                      "BrowserMetrics", "Crashpad", "Cache", "cache")
 _GUID_DIR_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+# Chromium 缓存封顶：面板只加载 127.0.0.1 的本地页面，网络缓存留 32MB 足够，
+# 压住 Default\Cache 的无限膨胀；媒体缓存同理给 8MB。
+CACHE_FLAGS = "--disk-cache-size=33554432 --media-cache-size=8388608"
+
+
+def _patch_webview_cache_flags():
+    """pywebview 把 AdditionalBrowserArguments 写死、没有透传口；给 EdgeChrome 的
+    初始化打补丁追加封顶参数。只影响本包内嵌的 runtime，不动 site-packages 文件。"""
+    try:
+        from webview.platforms import edgechromium as ec
+    except Exception:
+        return
+    if getattr(ec.EdgeChrome, "_dyys_patched", False):
+        return
+    orig_init = ec.EdgeChrome.__init__
+
+    def patched_init(self, form, window, cache_dir):
+        orig_init(self, form, window, cache_dir)
+        try:
+            props = self.webview.CreationProperties
+            props.AdditionalBrowserArguments = (
+                (props.AdditionalBrowserArguments or "") + " " + CACHE_FLAGS).strip()
+        except Exception as exc:
+            log("webview cache flag patch failed: %r" % (exc,))
+
+    ec.EdgeChrome.__init__ = patched_init
+    ec.EdgeChrome._dyys_patched = True
+    log("webview cache flags on: %s" % CACHE_FLAGS)
 
 
 def _lp(path):
